@@ -442,6 +442,41 @@ nav:
       - 📊 Observability:
           - Overview: observability/index.md
           - Metrics, Logs, Traces: observability/metrics-logs-traces.md
+  - 🤖 AI Architecture:
+      - Overview: ai-architecture/index.md
+      - 📖 Terminology Index: ai-architecture/terminology-index.md
+      - 🧠 Foundations:
+          - Prompt, Context & Harness: ai-architecture/foundations/prompt-context-harness.md
+          - Context Engineering Deep Dive: ai-architecture/foundations/context-engineering.md
+          - Harness Engineering: ai-architecture/foundations/harness-engineering.md
+          - LLM Mental Model: ai-architecture/foundations/llm-mental-model.md
+          - Tokens, Embeddings & Vector Search: ai-architecture/foundations/tokens-embeddings-vectors.md
+      - 📚 RAG & Knowledge:
+          - RAG System Design: ai-architecture/rag/rag-system-design.md
+          - Chunking Strategies: ai-architecture/rag/chunking-strategies.md
+          - Hybrid Retrieval & Re-ranking: ai-architecture/rag/hybrid-retrieval-reranking.md
+          - Knowledge Graphs for AI: ai-architecture/rag/knowledge-graphs.md
+      - 🤖 Agentic Systems:
+          - Agentic Orchestration: ai-architecture/agents/agentic-orchestration.md
+          - Flow Engineering & State Machines: ai-architecture/agents/flow-engineering.md
+          - Tool Calling & MCP: ai-architecture/agents/tool-calling-mcp.md
+          - Multi-Agent Patterns: ai-architecture/agents/multi-agent-patterns.md
+          - Memory & Long-Running Tasks: ai-architecture/agents/memory-long-running-tasks.md
+      - 🏛️ Production AI:
+          - GenAI System Design: ai-architecture/production/genai-system-design.md
+          - Model Selection & Routing: ai-architecture/production/model-selection-routing.md
+          - Cost & Performance Optimization: ai-architecture/production/cost-performance.md
+          - Evaluation & Observability: ai-architecture/production/evaluation-observability.md
+          - Guardrails & Reliability: ai-architecture/production/guardrails-reliability.md
+      - 🔒 AI Security & Governance:
+          - AI Threat Model: ai-architecture/security/ai-threat-model.md
+          - Prompt Injection & Defenses: ai-architecture/security/prompt-injection.md
+          - Responsible AI & Compliance: ai-architecture/security/responsible-ai-compliance.md
+          - Agentic AI & Security: ai-architecture/security/agentic-ai-security.md
+      - 🎯 Interview Bank:
+          - AI Architect Interview Questions: ai-architecture/interview/questions-bank.md
+          - System Design Prompts: ai-architecture/interview/system-design-prompts.md
+          - Behavioral & Leadership: ai-architecture/interview/behavioral-leadership.md
 
 extra:
   social:
