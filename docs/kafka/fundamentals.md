@@ -75,6 +75,7 @@ public class TopicCreate {
 Replication factor (RF) determines durability. `min.insync.replicas` (min ISR) determines the **write acknowledgment threshold**.
 
 With `RF=3` and `min.insync.replicas=2`:
+
 - Producer `acks=all` succeeds if the leader + at least 1 follower have the record.
 - If only 1 replica is in ISR and `acks=all`, the producer gets `NotEnoughReplicasException`.
 - This is the **correct** failure mode: better to fail writes than silently lose data.

@@ -19,6 +19,7 @@ With service discovery:
 **Real-world systems:** Consul, etcd, Eureka, ZooKeeper, Kubernetes DNS, AWS Cloud Map, Istio.
 
 **Why it matters:**
+
 - Autoscaling changes IPs constantly
 - Containers restart with new IPs
 - Multi-region deployments
@@ -385,7 +386,7 @@ ar <-> us: bidirectional sync
 ### 6.1 Self-Registration (Client-Side)
 
 ```d2
-direction: down
+direction: right
 
 si: "Service Instance" {shape: person}
 r: Registry {shape: hexagon}
@@ -398,12 +399,13 @@ hc -> si: health check
 ```
 
 **Pros:** Simple, instance controls its own lifecycle.
+
 **Cons:** Instance must know registry location; language-specific client.
 
 ### 6.2 Third-Party Registration (Sidecar/Platform)
 
 ```d2
-direction: down
+direction: right
 
 si: "Service Instance" {shape: person}
 reg: "Registrar (K8s, Nomad)" {shape: rectangle}
@@ -416,6 +418,7 @@ reg -> r: deregister on shutdown
 ```
 
 **Pros:** Language-agnostic; platform handles registration.
+
 **Cons:** Platform dependency; less control.
 
 ### When to Use Which
@@ -440,12 +443,14 @@ GET http://10.0.1.42:8080/health
 ```
 
 **Configuration:**
+
 - **Interval**: 10 seconds
 - **Timeout**: 3 seconds
 - **Healthy threshold**: 2 consecutive successes
 - **Unhealthy threshold**: 3 consecutive failures
 
 **Pros:** Registry knows health without relying on instance to report.
+
 **Cons:** Additional network traffic; needs network access to instances.
 
 ### Passive Health Checks (Heartbeat)
@@ -453,10 +458,12 @@ GET http://10.0.1.42:8080/health
 The instance periodically sends a heartbeat to the registry. Missing heartbeats = unhealthy.
 
 **Configuration:**
+
 - **TTL**: 30 seconds
 - **Heartbeat interval**: 10 seconds (1/3 of TTL)
 
 **Pros:** No extra connections from registry.
+
 **Cons:** Requires instance to actively heartbeat; failure detection is slower.
 
 ### Combined Approach (Recommended)
@@ -500,15 +507,15 @@ The instance periodically sends a heartbeat to the registry. Missing heartbeats 
 ```d2
 direction: down
 
-c: Client {shape: person}
-r: "Service Registry" {shape: hexagon}
-i1: "Instance 1" {shape: rectangle}
-i2: "Instance 2" {shape: rectangle}
+c: Client { shape: person }
+r: "Service Registry" { shape: hexagon }
+i1: "Instance 1"
+i2: "Instance 2"
 
-c -> r: discover("payment-service")
-r -> c: [I1, I2]
-c -> c: pick one (load balance)
-c -> i1: request
+c -> r: "discover('payment-service')"
+r -> c: "returns I1, I2"
+c -> c: "pick one (load balance)"
+c -> i1: "request"
 ```
 
 **Pros:** Client chooses load-balancing strategy; no extra hop.
@@ -517,18 +524,19 @@ c -> i1: request
 ### 8.2 Server-Side Discovery
 
 ```d2
-direction: down
+direction: right
 
-c: Client {shape: person}
-lb: "Load Balancer / Router" {shape: hexagon}
-r: "Service Registry" {shape: hexagon}
-i1: "Instance 1" {shape: rectangle}
-i2: "Instance 2" {shape: rectangle}
+c: Client { shape: person }
+lb: "Load Balancer / Router" { shape: hexagon }
+r: "Service Registry" { shape: hexagon }
+i1: "Instance 1"
+i2: "Instance 2"
 
 c -> lb: request
-lb -> r: discover("payment-service")
-r -> lb: [I1, I2]
+lb -> r: "discover('payment-service')"
+r -> lb: "returns I1, I2"
 lb -> i1: route
+lb -> i2: route
 ```
 
 **Pros:** Client is simple; routing centralized.
@@ -537,7 +545,7 @@ lb -> i1: route
 ### 8.3 Service Mesh (Sidecar)
 
 ```d2
-direction: down
+direction: right
 
 c: "Client App" {shape: person}
 cs: "Client Sidecar" {shape: rectangle}
@@ -584,11 +592,13 @@ payment-service.internal -> 10.0.2.10, 10.0.2.11, 10.0.2.12
 ### Registry Consistency
 
 **Within a region:**
+
 - etcd/Consul provide strong consistency (Raft)
 - All reads see latest writes
 - Leader-based; followers forward writes
 
 **Across regions:**
+
 - Eventual consistency
 - Propagation lag: seconds to minutes
 - Conflicts resolved by timestamp or region priority
@@ -596,16 +606,19 @@ payment-service.internal -> 10.0.2.10, 10.0.2.11, 10.0.2.12
 ### Failure Scenarios
 
 **Registry node fails:**
+
 - etcd cluster (3-5 nodes) tolerates 1-2 failures
 - Leader election in < 1 sec
 - Clients reconnect transparently
 
 **Client can't reach registry:**
+
 - Use cached instance list (with TTL)
 - Fall back to secondary registry (other region)
 - Degraded mode: retry with backoff
 
 **Registry entirely down:**
+
 - Clients continue using cached lists
 - Health checks stop updating (stale)
 - Recovery: registry comes back, health checks resume
@@ -615,6 +628,7 @@ payment-service.internal -> 10.0.2.10, 10.0.2.11, 10.0.2.12
 **Problem:** Network partition splits registry into two groups, both think they're primary.
 
 **Mitigation:**
+
 - Raft quorum (N/2 + 1)
 - Minority partition becomes read-only
 - When healed, minority reconciles from majority
@@ -624,6 +638,7 @@ payment-service.internal -> 10.0.2.10, 10.0.2.11, 10.0.2.12
 Clients cache instance lists. If cache isn't invalidated promptly, clients may route to dead instances.
 
 **Mitigation:**
+
 - Short cache TTL (10-30s)
 - Watch API for push invalidation
 - Client-side retry on connection failure
@@ -679,6 +694,7 @@ Fall back to other zones if none available.
 **Cons:** Requires zone metadata.
 
 ### Recommended for Service Discovery
+
 - **Default:** Round robin
 - **Heterogeneous:** Weighted round robin
 - **Latency-sensitive:** P2C with latency scoring
@@ -689,12 +705,14 @@ Fall back to other zones if none available.
 ## 11. Scaling Considerations
 
 ### Read Scaling
+
 - Discovery reads dominate (500K/sec)
 - Cache instance lists in client (with TTL)
 - Watch API avoids polling
 - Shard registry by service name if needed
 
 ### Write Scaling
+
 - Registration/heartbeat is ~10K/sec
 - etcd handles this easily
 - Batch heartbeats for many instances in one API call
@@ -794,6 +812,7 @@ cr -> ar
 **Impact:** etcd cluster loses a node.
 
 **Mitigation:**
+
 - 3-node cluster: tolerates 1 failure
 - 5-node cluster: tolerates 2 failures
 - Leader election in < 1 second
@@ -805,6 +824,7 @@ cr -> ar
 **Impact:** No new registrations; no discovery updates.
 
 **Mitigation:**
+
 - Clients use cached instance lists
 - Health checks stop; stale instances may persist
 - Alert immediately
@@ -816,6 +836,7 @@ cr -> ar
 **Impact:** Registry split into two groups.
 
 **Mitigation:**
+
 - Raft quorum (majority group continues)
 - Minority group becomes read-only
 - Clients in minority region fall back to their cache
@@ -825,6 +846,7 @@ cr -> ar
 **Impact:** 100K instances all re-register at once.
 
 **Mitigation:**
+
 - Exponential backoff with jitter on registration retry
 - Staggered heartbeat schedules
 - Rate limit registration endpoint
@@ -834,6 +856,7 @@ cr -> ar
 **Impact:** Clients take longer to learn about new instances.
 
 **Mitigation:**
+
 - Monitor propagation latency
 - Alert if > 1 second
 - Add more watch endpoints if bottleneck
@@ -843,6 +866,7 @@ cr -> ar
 **Impact:** Client in EU sees stale US instance list.
 
 **Mitigation:**
+
 - Region-local registries for regional services
 - Acceptable for global services
 - Use a central registry for truly global services (rare)

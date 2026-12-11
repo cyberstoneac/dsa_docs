@@ -11,6 +11,7 @@ Each message goes to exactly ONE worker.
 ```
 
 **Real-world uses:**
+
 - Background job processing (send email, resize image)
 - Task distribution (order fulfillment, invoice generation)
 - Workflow orchestration (step 1 -> step 2 -> step 3)
@@ -20,6 +21,7 @@ Each message goes to exactly ONE worker.
 **Similar systems:** RabbitMQ, AWS SQS, ActiveMQ, Redis Streams, Celery, Sidekiq, Google Cloud Tasks.
 
 **Contrast with Pub/Sub:**
+
 | Aspect | Message Queue | Pub/Sub |
 |---|---|---|
 | Delivery | One consumer per message | All subscribers get a copy |
@@ -143,7 +145,7 @@ Tracking state:
 ## 3. High-Level Design
 
 ```d2
-direction: down
+direction: right
 
 producer: Producer {shape: person}
 consumer: Consumer {shape: person}
@@ -324,16 +326,19 @@ p0 -> note
 ### Partition Strategy
 
 **Option A: Single partition per queue**
+
 - Strict FIFO
 - Limited throughput (one consumer at a time)
 - Good for: order-sensitive workloads
 
 **Option B: Hash by message key**
+
 - Same key -> same partition (per-key ordering)
 - Parallel consumption across partitions
 - Good for: user-scoped tasks (all tasks for user X in order)
 
 **Option C: Round-robin**
+
 - Maximum parallelism
 - No ordering guarantee
 - Good for: independent tasks
@@ -396,7 +401,7 @@ When a consumer dequeues a message, the queue must ensure the message isn't lost
 ### State Machine
 
 ```d2
-direction: down
+direction: right
 
 ready: "Ready" {shape: rectangle}
 inflight: "In-Flight" {shape: rectangle}
@@ -446,6 +451,7 @@ Consumer B finishes, calls ack with rh2 -> accepted
 ```
 
 **Risk:** Message lost on crash.
+
 **Use case:** Metrics where loss is acceptable.
 
 ### At-Least-Once (Default)
@@ -457,6 +463,7 @@ Consumer B finishes, calls ack with rh2 -> accepted
 ```
 
 **Risk:** Duplicate processing if ack fails.
+
 **Mitigation:** Idempotent consumers.
 
 ### Exactly-Once
@@ -517,7 +524,7 @@ No ordering:
 ### Queue-Level Scaling
 
 ```d2
-direction: down
+direction: right
 
 p: Producer {shape: person}
 router: "Queue Router" {shape: hexagon}
@@ -560,6 +567,7 @@ p2 -> c3
 **Problem:** One queue gets 80% of traffic.
 
 **Solutions:**
+
 - More partitions for hot queues
 - Dedicated brokers for hot queues
 - Producer-side sharding (shard queue into `queue-name-1`, `queue-name-2`)
@@ -627,7 +635,7 @@ Prevents synchronized retries.
 ### Dead Letter Queue Flow
 
 ```d2
-direction: down
+direction: right
 
 q: "Main Queue" {shape: queue}
 c: Consumer {shape: rectangle}
@@ -654,6 +662,7 @@ After 5 receives without ack: move to DLQ
 ### Poison Messages
 
 Messages that always fail (bad schema, unexpected data):
+
 - Detected via high `receive_count`
 - Moved to DLQ
 - Alert ops for manual review
@@ -661,6 +670,7 @@ Messages that always fail (bad schema, unexpected data):
 ### Idempotency on Retry
 
 Retries may cause duplicate processing. Consumers must be idempotent:
+
 - Use message_id as idempotency key
 - Store processed IDs in DB with unique constraint
 - On duplicate: skip work, ack
@@ -672,7 +682,7 @@ Retries may cause duplicate processing. Consumers must be idempotent:
 ### Priority Queues
 
 ```d2
-direction: down
+direction: right
 
 h: "High Priority Queue" {shape: queue}
 n: "Normal Priority Queue" {shape: queue}
@@ -685,6 +695,7 @@ c -> l: poll last
 ```
 
 **Implementation:**
+
 - Three physical queues per logical queue
 - Consumer polls in priority order
 - If high is empty, poll normal
@@ -697,7 +708,7 @@ c -> l: poll last
 ### Delayed Messages
 
 ```d2
-direction: down
+direction: right
 
 p: Producer {shape: person}
 q: "Main Queue" {shape: queue}
@@ -711,12 +722,14 @@ s -> q: move to main queue
 ```
 
 **Implementation:**
+
 - Delayed messages stored in a time-sorted structure (Redis sorted set)
 - Background scanner polls for due messages
 - Moves them to the main queue
 - Granularity: 1 second (good enough for most use cases)
 
 **Use cases:**
+
 - Scheduled tasks (send reminder in 24 hours)
 - Rate limiting (retry after 30s)
 - Workflow delays (wait for external event)
@@ -763,6 +776,7 @@ s -> q: move to main queue
 **Impact:** Partitions on that broker become unavailable.
 
 **Recovery:**
+
 - Leader election (~10s)
 - Followers promote
 - Producers/consumers reconnect
@@ -775,6 +789,7 @@ s -> q: move to main queue
 **Impact:** In-flight messages become visible again after visibility timeout.
 
 **Recovery:**
+
 - Another consumer picks up the message
 - Processing retries
 - Possible duplicate processing (consumer must be idempotent)
@@ -798,6 +813,7 @@ T=33:  Consumer B finishes, acks -> accepted
 **Impact:** DLQ fills up with poison messages.
 
 **Mitigation:**
+
 - Alert when DLQ size > threshold
 - Auto-purge DLQ after retention period
 - Ops review and fix root cause
@@ -807,6 +823,7 @@ T=33:  Consumer B finishes, acks -> accepted
 **Impact:** Queue backlog grows unbounded.
 
 **Mitigation:**
+
 - Monitor queue depth and consumer lag
 - Add more consumers (up to partition limit)
 - Rate limit producers
@@ -817,6 +834,7 @@ T=33:  Consumer B finishes, acks -> accepted
 **Impact:** All consumers poll at once when messages arrive.
 
 **Mitigation:**
+
 - Long polling (consumer waits up to 20s for a message)
 - Backoff with jitter on empty polls
 - Server-side push with backpressure
@@ -826,6 +844,7 @@ T=33:  Consumer B finishes, acks -> accepted
 **Impact:** Split-brain possible for metadata.
 
 **Mitigation:**
+
 - etcd/consensus store for metadata (CP)
 - Data plane continues for accessible partitions
 - Minority partitions block writes

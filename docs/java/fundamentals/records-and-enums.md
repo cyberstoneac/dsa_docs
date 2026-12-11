@@ -205,6 +205,7 @@ public record Point(int x, int y) { }
 ```
 
 Generated:
+
 - `private final int x;`
 - `private final int y;`
 - Canonical constructor `Point(int x, int y)`

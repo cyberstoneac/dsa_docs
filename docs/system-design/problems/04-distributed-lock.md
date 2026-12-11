@@ -13,6 +13,7 @@ Process B retries                                     -> success
 ```
 
 **Real-world uses:**
+
 - Prevent double-processing of a payment
 - Elect a leader in a cluster (only one primary)
 - Serialize writes to a shared file
@@ -145,7 +146,10 @@ api -> redis: cache hot locks
 | Redis | None (AP) | Yes (TTL) | Pub/sub | High-throughput, best-effort |
 | Consul | Raft (CP) | Yes (sessions) | Yes | Service mesh integration |
 
-**Recommendation**: **etcd** for correctness-critical locks. **Redis** for high-throughput, best-effort locks.
+**Recommendation**: 
+
+**etcd** for correctness-critical locks.
+**Redis** for high-throughput, best-effort locks.
 
 ---
 
@@ -252,7 +256,7 @@ Content-Type: application/json
 ### 5.1 Redis SET NX EX (Simple)
 
 ```d2
-direction: down
+direction: right
 
 client: Client {shape: person}
 redis: "Redis" {shape: cylinder}
@@ -279,10 +283,12 @@ end
 ```
 
 **Pros:**
+
 - Simple, fast (< 1 ms)
 - Atomic
 
 **Cons:**
+
 - **No fencing token** — the biggest issue
 - Redis failover can lose the lock (not CP)
 - Race conditions on TTL expiry
@@ -293,16 +299,19 @@ end
 ### 5.2 Redlock (Multi-Redis)
 
 **Algorithm (simplified):**
+
 1. Client generates a random token
 2. Client tries to acquire lock on **N/2 + 1** Redis nodes within a short timeout
 3. If majority acquired within timeout: lock is held
 4. If not: release on all nodes, retry later
 
 **Pros:**
+
 - Fault tolerant (majority quorum)
 - Fast (parallel acquisition)
 
 **Cons:**
+
 - **Disputed correctness** (see Martin Kleppmann vs antirez debate)
 - Sensitive to clock skew and GC pauses
 - Complex to implement correctly
@@ -312,7 +321,7 @@ end
 ### 5.3 etcd Lease + Compare-and-Swap (Recommended)
 
 ```d2
-direction: down
+direction: right
 
 client: Client {shape: person}
 api: "Lock Service" {shape: hexagon}
@@ -337,6 +346,7 @@ api -> etcd: KeepAlive (background)
 ```
 
 **Pros:**
+
 - **Strong consistency** (Raft)
 - **Lease-based TTL** (auto-release on crash)
 - **Watch API** for waiters (efficient blocking)
@@ -344,6 +354,7 @@ api -> etcd: KeepAlive (background)
 - Survives node failures (majority quorum)
 
 **Cons:**
+
 - Higher latency than Redis (~5 ms vs ~1 ms)
 - More complex to deploy (etcd cluster)
 
@@ -352,6 +363,7 @@ api -> etcd: KeepAlive (background)
 ### 5.4 ZooKeeper Sequential Ephemeral Nodes (Fair Lock)
 
 **Algorithm:**
+
 1. Create ephemeral sequential node: `/locks/order-12345/lock-0000000001`
 2. Get children of `/locks/order-12345/`
 3. If your node has the lowest sequence number: **acquired**
@@ -360,11 +372,13 @@ api -> etcd: KeepAlive (background)
 6. On release: delete your node (or let it auto-delete on session close)
 
 **Pros:**
+
 - **Fair** (FIFO ordering by sequence number)
 - Auto-release on session timeout
 - Watch API avoids polling
 
 **Cons:**
+
 - More complex than etcd lease
 - ZooKeeper is a heavier dependency
 
@@ -405,7 +419,7 @@ T=13:  Client B writes to shared resource
 Every lock acquisition returns a **monotonically increasing token** (etcd revision, ZK zxid). The client includes this token in every write to the shared resource. The resource **rejects writes with stale tokens**.
 
 ```d2
-direction: down
+direction: right
 
 a: "Client A" {shape: person}
 b: "Client B" {shape: person}
@@ -451,12 +465,13 @@ while not acquired:
 ```
 
 **Pros:** Simple.
+
 **Cons:** Latency up to 100 ms; wasted requests.
 
 ### Better Approach: Watch API (etcd/ZK)
 
 ```d2
-direction: down
+direction: right
 
 client: Client {shape: person}
 api: "Lock Service" {shape: hexagon}
@@ -473,11 +488,13 @@ api -> client: acquired
 ```
 
 **Pros:**
+
 - Low latency (event-driven)
 - No wasted requests
 - Fair (with ZK sequential nodes)
 
 **Cons:**
+
 - Requires watch-capable store (etcd, ZK, Consul)
 - Redis has no native watch for keys
 
@@ -515,12 +532,14 @@ ZooKeeper's sequential ephemeral nodes implement fair FIFO:
 ### Lock Service Crashes
 
 **etcd cluster:**
+
 - 3-node cluster survives 1 node failure (quorum = 2)
 - 5-node cluster survives 2 node failures
 - Leader election in < 1 sec
 - Locks preserved across leader change (Raft log)
 
 **Redis:**
+
 - Single Redis = SPOF
 - Redis Sentinel = failover in ~10 sec (locks lost in-flight)
 - Redis Cluster = sharded, but no consensus
@@ -528,11 +547,13 @@ ZooKeeper's sequential ephemeral nodes implement fair FIFO:
 ### Network Partition
 
 **etcd (CP):**
+
 - Minority partition: cannot acquire new locks (correct)
 - Majority partition: continues working
 - When partition heals: state converges via Raft
 
 **Redis (AP):**
+
 - All partitions can acquire locks
 - **Split-brain**: two clients hold the same lock (unsafe)
 
@@ -561,7 +582,7 @@ A long-running operation may need more time than the initial TTL. If the operati
 ### The Solution: Background Keepalive
 
 ```d2
-direction: down
+direction: right
 
 client: Client {shape: person}
 api: "Lock Service" {shape: hexagon}
@@ -576,6 +597,7 @@ client -> api: release
 ```
 
 **Best practice:**
+
 - Renew at **1/3 of TTL** (10s renewal for 30s TTL)
 - Use a background thread
 - If renewal fails N times consecutively, **abandon the operation**
@@ -609,10 +631,12 @@ Thread A acquires lock "order:12345"
 ### Implementation Options
 
 **Option 1: No reentrancy (simplest)**
+
 - Document that callers must not re-enter
 - Risk: subtle deadlocks
 
 **Option 2: Owner-based reentrancy**
+
 - Store `(owner_id, count)` in lock value
 - Same `owner_id` acquiring again: increment count
 - Release: decrement count; delete only when 0
@@ -626,6 +650,7 @@ Thread A acquires lock "order:12345"
 ```
 
 **Option 3: Thread-local tracking**
+
 - Client-side: track locks held by current thread
 - Reentrant acquire returns immediately without server call
 
@@ -734,6 +759,7 @@ apac -> e3
 **Impact:** Cannot acquire new locks. Existing locks remain until TTL expires.
 
 **Mitigation:**
+
 - 3-node or 5-node etcd cluster (survives 1-2 failures)
 - Alert immediately
 - Clients should fail-fast on lock acquisition
@@ -743,6 +769,7 @@ apac -> e3
 **Impact:** Lock remains until TTL expires (up to 30s).
 
 **Mitigation:**
+
 - Use short TTL (10-30s)
 - Background keepalive so healthy clients don't lose locks
 
@@ -769,6 +796,7 @@ apac -> e3
 **Impact:** 1000 waiters wake up simultaneously and hammer etcd.
 
 **Mitigation:**
+
 - ZooKeeper sequential nodes give FIFO (only next-in-line wakes)
 - etcd watch: only the watch owner gets the event
 - Add jitter to retry delays

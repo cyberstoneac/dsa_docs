@@ -299,6 +299,7 @@ ScopedValue.runWhere(CURRENT_USER, user, () -> {
 ```
 
 Scoped values:
+
 - Are immutable
 - Are automatically inherited by child virtual threads
 - Are automatically cleaned up at scope exit
@@ -367,6 +368,7 @@ try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
 ```
 
 Two changes:
+
 1. Replace `newFixedThreadPool(200)` with `newVirtualThreadPerTaskExecutor()`
 2. Use try-with-resources (the executor is `AutoCloseable` since Java 19)
 

@@ -191,6 +191,7 @@ mark -> tx
 ```
 
 Steps:
+
 1. Service writes business row + outbox row in **one local DB transaction**.
 2. A relay (Debezium CDC, or a polling thread) reads unpublished outbox rows.
 3. Relay publishes to Kafka.

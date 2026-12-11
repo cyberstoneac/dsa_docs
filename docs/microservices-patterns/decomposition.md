@@ -112,11 +112,13 @@ proxy -> new
 ```
 
 Phases:
+
 1. **Facade** — put a routing layer in front of the legacy system. No behavior change.
 2. **Extract** — carve out one capability at a time into a new service. Route its traffic.
 3. **Retire** — when the legacy path has no traffic, delete it.
 
 Rules:
+
 - One capability at a time. No big bang.
 - The facade must be able to route per-request, not per-deployment.
 - Data migration is the hard part — see `data-management.md` and `architecture/evolution-and-migration.md`.
@@ -139,6 +141,7 @@ app -> side
 Spring angle: Service Mesh (Istio, Linkerd) injects a sidecar proxy. The app doesn't know about mTLS, retries, or tracing — the sidecar handles them.
 
 Trade-offs:
+
 - Pro: language-agnostic, uniform across services.
 - Con: extra hop, extra resource, extra thing to operate.
 - When NOT to use: small service counts, no polyglot, no mesh team.
@@ -166,6 +169,7 @@ ApplicationModules.of(App.class).verify();
 ```
 
 Rules:
+
 - One package per bounded context.
 - Cross-module calls only via published interfaces or events.
 - No shared entities.

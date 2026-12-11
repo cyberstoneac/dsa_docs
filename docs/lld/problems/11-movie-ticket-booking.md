@@ -570,6 +570,7 @@ Ticket -- Reservation
 ### 5.2 State Pattern (lightweight)
 
 **`ShowSeat.state`** transitions:
+
 - AVAILABLE → HELD (on hold)
 - HELD → BOOKED (on confirm)
 - HELD → AVAILABLE (on expiry or cancel)
@@ -1589,6 +1590,7 @@ Scenario: user starts payment 1 second before hold expires. Scheduler fires, rel
 **Fix:** Confirm payment **inside** the hold window. If `now > expiresAt`, reject before charging. Or: extend the hold by 2 minutes when the user initiates payment. Or: after payment, re-check seat state; if expired, refund.
 
 **Recommended:** 
+
 1. Check `isExpired` before charging
 2. After charge, re-verify under `synchronized (show)` and release seats back if expired
 3. Refund the charge if re-verification fails
@@ -1596,6 +1598,7 @@ Scenario: user starts payment 1 second before hold expires. Scheduler fires, rel
 ### Race: Idempotency under concurrency
 
 Two simultaneous `confirm` calls with the same `idempotencyKey`:
+
 - Both call `gateway.charge(key, ...)`
 - `computeIfAbsent` ensures only one `Payment` created; the other returns the existing one
 - Both then proceed to `allocator.confirm`; the first succeeds, the second sees already `BOOKED` — need to handle gracefully
@@ -1615,6 +1618,7 @@ If cancel is called while payment is in-flight, the reservation status may be in
 ### Distributed Deployment
 
 For multi-node deployments, the in-process locks aren't enough. Use:
+
 - **Distributed lock** (Redis `SET NX` with TTL) per show
 - **Database transactions** with row-level locks for seat state
 - **Optimistic concurrency** — version field on `ShowSeat`; CAS updates

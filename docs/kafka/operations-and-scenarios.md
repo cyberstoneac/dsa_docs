@@ -72,6 +72,7 @@ Decision tree:
 **Scale-out ceiling:** consumers > partitions ⇒ idle consumers. If you're at the ceiling and still behind, **add partitions** (accepting the key-reordering caveat) or **increase throughput per consumer** (batch size, compression, async processing).
 
 **Emergency levers:**
+
 - Increase `max.poll.records` (careful: poll interval).
 - Increase `fetch.min.bytes` / `fetch.max.wait.ms` for throughput.
 - Parallelize per-record processing with a bounded thread pool + `pause()`/`resume()`.
@@ -145,11 +146,13 @@ Then round up to a power of 2 (optional, but eases future doubling) and commit. 
 | Country | Per-country | Very high |
 
 **Hot partition detection:**
+
 - Per-partition lag in `kafka-consumer-groups.sh --describe`.
 - Broker metrics: bytes-in per partition (`kafka.server:type=BrokerTopicMetrics`).
 - Application metrics: keys per second per partition.
 
 **Fixes for hot partitions:**
+
 1. **Salt the key**: `key + "-" + (hash % N)` for N sub-partitions, then re-aggregate downstream.
 2. **Custom partitioner** that spreads by a secondary attribute.
 3. **Split the entity** (e.g., per-tenant topics for the top tenants).
@@ -191,6 +194,7 @@ public void handle(ConsumerRecord<String, OrderEvent> r) {
 ```
 
 Rules:
+
 - Dedupe key must be **stable and unique per logical message** — usually a business ID, not the Kafka offset.
 - Dedupe store must be in the **same transaction** as the side effect.
 - Dedupe table needs a **retention policy** — you cannot keep every ID forever. Keep longer than the max retry window.
@@ -229,6 +233,7 @@ cons -> s3
 **Symptom:** consumers repeatedly leave/join the group; lag grows; logs show `Rebalance` every few seconds.
 
 **Causes:**
+
 - Pod restarts (K8s rolling deploys, OOM kills).
 - `max.poll.interval.ms` exceeded by slow processing.
 - Long GC pauses.
@@ -236,6 +241,7 @@ cons -> s3
 - Eager assignor + frequent membership changes.
 
 **Fixes (in order):**
+
 1. **Static membership:** set `group.instance.id` per pod. Rejoining within `session.timeout.ms` skips the rebalance.
 2. **Cooperative sticky assignor:** `partition.assignment.strategy=CooperativeStickyAssignor`.
 3. **Reduce processing time per poll:** lower `max.poll.records`, async offload, batch DB writes.

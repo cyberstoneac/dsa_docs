@@ -135,6 +135,7 @@ boolean compareAndSet(int expected, int newValue)
 ```
 
 **Semantics:**
+
 1. Read current value
 2. If `current == expected`, atomically write `newValue` and return true
 3. Otherwise, do nothing and return false

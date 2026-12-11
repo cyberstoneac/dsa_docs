@@ -8,8 +8,6 @@ Security in microservices is about **trust boundaries**. Every service boundary 
 
 Two layers:
 
-
-
 - **North-south:** client → gateway → services. Handled by OAuth2/OIDC, access tokens, API gateway.
 - **East-west:** service → service. Handled by mTLS, service identity, token relay.
 
@@ -41,6 +39,7 @@ OAuth2 / OIDC is the standard. Three main flows:
 | Refresh Token | Long-lived sessions | Rotate refresh tokens |
 
 **Never use:**
+
 - Implicit flow (deprecated).
 - Resource Owner Password flow (deprecated; only for legacy migration).
 - Long-lived tokens without refresh/rotation.
@@ -117,12 +116,14 @@ Two patterns:
 Assume the network is hostile. Every request must be authenticated, authorized, and encrypted — even inside the cluster.
 
 Principles:
+
 1. **Verify explicitly** — always authenticate and authorize.
 2. **Least privilege** — minimum permissions for each service.
 3. **Assume breach** — design for detection and blast-radius containment.
 4. **Encrypt everywhere** — mTLS east-west, TLS north-south.
 
 Spring angle:
+
 - Every endpoint requires auth by default (`anyRequest().authenticated()`).
 - Actuator endpoints secured or on a separate management port.
 - Health checks exposed without auth (K8s needs them), everything else secured.
@@ -141,15 +142,18 @@ cert -> ca
 ```
 
 Where to implement:
+
 - **Service mesh (Istio/Linkerd):** automatic, no app changes. Preferred.
 - **App-level:** configure the HTTP client with client certs. More work, more control.
 
 Benefits:
+
 - Encrypted in transit.
 - Service identity (not just IP).
 - Enables zero-trust east-west.
 
 Costs:
+
 - Certificate lifecycle management (rotation, expiry).
 - Debugging is harder (cert errors).
 - CPU overhead (small).
@@ -157,12 +161,14 @@ Costs:
 ## Secrets Management
 
 Never put secrets in:
+
 - Source code.
 - Container images.
 - Environment variables committed to git.
 - ConfigMaps (unencrypted).
 
 Use:
+
 - **HashiCorp Vault** — dynamic secrets, leasing, rotation.
 - **AWS Secrets Manager / GCP Secret Manager / Azure Key Vault.**
 - **Kubernetes Secrets** — base64 is not encryption; enable etcd encryption at rest.

@@ -24,11 +24,13 @@ broker -> consumer: "can-i-deploy?"
 ```
 
 **What contract testing is not:**
+
 - Not a replacement for integration tests (they catch real infra issues).
 - Not a replacement for E2E tests (they catch user-journey issues).
 - Not a schema validator (that's OpenAPI/Protobuf validation — complementary).
 
 **What contract testing is:**
+
 - A fast, deterministic way to catch breaking API changes *before* deploy.
 - A **consumer-driven** specification of what each consumer actually needs from the provider.
 
@@ -37,6 +39,7 @@ broker -> consumer: "can-i-deploy?"
 The **consumer** declares what it needs; the **provider** verifies it can satisfy every consumer. This is the opposite of provider-driven contracts (where the provider publishes a spec and consumers adapt).
 
 **Why consumer-driven matters:**
+
 - The contract reflects *actual* usage, not aspirational API design.
 - Providers know which changes would break which consumers.
 - Additive changes can be made safely; breaking changes are detected before merge.
@@ -60,6 +63,7 @@ Pact is the dominant consumer-driven contract testing framework. JVM support is 
 ### Consumer side
 
 The consumer writes a test that:
+
 1. Sets up an **expected interaction** (given state, upon request, will respond).
 2. Calls its HTTP client against a mock server.
 3. Asserts on the response.
@@ -103,6 +107,7 @@ class PaymentClientContractTest {
 ```
 
 **Key rules for consumer tests**
+
 - Test only the **shape** you consume — don't assert on fields you don't use.
 - Use **matchers**, not literal values, for anything dynamic (IDs, timestamps, money amounts).
 - Include **provider states** (`given(...)`) to describe required data.
@@ -111,6 +116,7 @@ class PaymentClientContractTest {
 ### Provider side
 
 The provider:
+
 1. Fetches the pacts for its consumers from the broker (or filesystem).
 2. For each interaction, sets up the given state, replays the request, and verifies the response matches the contract.
 
@@ -143,6 +149,7 @@ class PaymentProviderContractTest {
 ```
 
 **Key rules for provider tests**
+
 - Every `@State` must be implemented — a missing state is a broken contract.
 - Provider states should be *independent* — setup shouldn't rely on ordering.
 - Use an isolated test database (Testcontainers) so state setup is deterministic.
@@ -168,6 +175,7 @@ class PaymentProviderContractTest {
 ## Pact Broker
 
 A service that:
+
 - **Stores** pacts and verification results.
 - **Queries** which provider versions satisfy which consumer versions.
 - **Enables Can-I-Deploy** — the gate that stops a breaking change from shipping.
@@ -234,6 +242,7 @@ canIDeploy -> deploy
 | **Environment tracking** | Record deployments to environments | Enables `can-i-deploy --to-environment=production` |
 
 **Rules**
+
 - Version every pact with a unique identifier (git SHA is simplest).
 - Track **which environments** each version is deployed to — otherwise `can-i-deploy` can't reason about compatibility.
 - Publish **both pacts and verification results** with the same versioning scheme.
@@ -316,6 +325,7 @@ canIDeploy -> deploy
 ## Spring Cloud Contract (Alternative)
 
 Spring Cloud Contract takes a **provider-driven** approach — the provider writes contract definitions (Groovy DSL or YAML), and the framework generates:
+
 - **Provider-side** tests that verify the provider meets the contract.
 - **Consumer-side** stubs (WireMock) that consumers can test against.
 
@@ -338,11 +348,13 @@ Contract.make {
 ```
 
 **When to prefer Spring Cloud Contract**
+
 - Provider team wants to control the contract format.
 - You want generated stubs for consumers.
 - You don't want a Pact Broker dependency.
 
 **When to prefer Pact**
+
 - Consumer needs drive the contract.
 - Multiple consumers with different expectations.
 - Cross-language (JVM + Node + Python).

@@ -6,8 +6,6 @@
 
 Communication between services is a **contract** over an **unreliable transport**. Every choice is about which failure modes you accept:
 
-
-
 - **Sync (request-response):** caller blocks, failure propagates, latency adds up along chains.
 - **Async (events/messages):** caller doesn't block, failure is absorbed, eventual consistency.
 
@@ -57,6 +55,7 @@ route -> users
 ```
 
 Rules:
+
 - **No business logic in the gateway.** It's transport, not a service.
 - **Auth termination here.** Downstream services trust the gateway's identity headers (or use mTLS).
 - **Rate limiting per client/route**, not per service.
@@ -106,6 +105,7 @@ mobileBff -> users
 ```
 
 When to use BFF:
+
 - Clients have very different data shapes/latency needs.
 - Mobile needs fewer fields, more aggregation.
 - You want independent evolution of client-facing APIs.
@@ -155,6 +155,7 @@ Rule: **sync for queries, async for commands that change state across services.*
 | Best for | Public APIs, CRUD | Internal service-to-service, streaming | Client-shaped queries, aggregation |
 
 Rules:
+
 - **REST** for public APIs and simple CRUD.
 - **gRPC** for internal, high-throughput, streaming, polyglot.
 - **GraphQL** for client-shaped queries and aggregation over multiple services.
@@ -198,8 +199,6 @@ stock -> ship
 ship -> order
 ```
 
-
-
 - Services react to events.
 - No central coordinator.
 - Hard to see the whole flow.
@@ -220,8 +219,6 @@ orch -> pay
 orch -> stock
 orch -> ship
 ```
-
-
 
 - Central orchestrator drives steps.
 - Explicit flow, easy timeouts and compensations.

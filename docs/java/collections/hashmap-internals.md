@@ -37,6 +37,7 @@ map: HashMap {
 ```
 
 **Key operations:**
+
 - `put(k, v)` — hash k → index → find bucket → insert or update
 - `get(k)` — hash k → index → scan bucket (list or tree)
 - `remove(k)` — same, then unlink
@@ -127,7 +128,9 @@ public int hashCode() {
 
 ### Why 31?
 
-`31 = 2^5 - 1` — a Mersenne prime. Reasons:
+`31 = 2^5 - 1` — a Mersenne prime. 
+Reasons:
+
 - Multiply by 31 = shift left 5, subtract original — JIT can optimize
 - Prime reduces collisions
 - Standard across the JDK and countless libraries

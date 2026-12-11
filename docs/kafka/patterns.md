@@ -74,6 +74,7 @@ public void onDlt(OrderEvent event, @Header(KafkaHeaders.RECEIVED_TOPIC) String 
 ```
 
 Design rules:
+
 - **Non-retryable exceptions** (validation, schema errors) should skip retry and go straight to DLQ. Mark them with `@NonRetryable` or a custom classifier.
 - **DLQ topics need monitoring** — they are not a trash can.
 - **Retry delays should be exponential with jitter** to avoid synchronized retries.
@@ -116,6 +117,7 @@ public void handle(ConsumerRecord<String, String> r) {
 ```
 
 Caveats:
+
 - Per-request reply topics are expensive — prefer a single reply topic + correlation ID + client-side filter.
 - Timeouts must be enforced client-side.
 - You are rebuilding RPC over a log. Prefer REST/gRPC unless there's a reason.
@@ -167,6 +169,7 @@ apply -> state
 ```
 
 Key rules:
+
 - **Partition by aggregate ID** so an aggregate's events are strictly ordered.
 - **Optimistic concurrency** via expected version in the command; reject if the log has advanced.
 - **Snapshots** to avoid replaying millions of events on every read.
@@ -195,6 +198,7 @@ qry -> read
 ```
 
 Benefits: independent scaling, read models tailored per query, no complex joins on the write side.
+
 Costs: eventual consistency, projection lag, more moving parts, dual schema evolution.
 
 **Interview answer for "why CQRS?":** when read and write patterns are radically different (write: small, transactional; read: large, denormalized, multi-entity). Not a default architecture.

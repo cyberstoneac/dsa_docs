@@ -80,6 +80,7 @@ System.out.println(counter.getCount());   // Often less than 200_000!
 ```
 
 **Why?** `count++` compiles to three operations:
+
 1. Read `count` from memory into a register
 2. Increment the register
 3. Write back to memory

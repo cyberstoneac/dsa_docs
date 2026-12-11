@@ -119,6 +119,7 @@ mark -> klass -> len -> pad -> data
 | Padding | variable | Align to 8-byte boundary |
 
 Consequences:
+
 - An empty `new Object()` costs **16 bytes** on a 64-bit HotSpot JVM.
 - A `new int[0]` costs 16 bytes (header) + 0 data.
 - Field reordering by the JIT can change actual memory footprint.
@@ -339,6 +340,7 @@ g1: G1 Heap {
 `finalize()` is called by the GC before reclaiming an object, *at most once*.
 
 Problems:
+
 - No guarantee of execution time (or execution at all).
 - Can resurrect objects.
 - Runs on a single finalizer thread → easily a bottleneck.

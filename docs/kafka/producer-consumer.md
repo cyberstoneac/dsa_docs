@@ -207,6 +207,7 @@ Rule: **disable auto-commit and commit after processing succeeds**. This gives a
 If your `poll()` loop takes longer than `max.poll.interval.ms` (default 5 min) between polls, the broker considers the consumer dead and triggers a rebalance. Long-running per-record processing (slow DB calls, blocking HTTP) causes **rebalance loops**.
 
 Fixes:
+
 - Lower `max.poll.records` so each poll returns less work.
 - Offload heavy work to a thread pool and pause/resume partitions.
 - Increase `max.poll.interval.ms` only as a last resort — it delays legitimate failure detection.

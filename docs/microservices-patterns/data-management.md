@@ -8,8 +8,6 @@ In a monolith, you get ACID across everything. In microservices, **each service 
 
 Three rules:
 
-
-
 1. **Database per service.** No shared schemas. No cross-service joins.
 2. **Aggregates define transaction boundaries.** One transaction, one aggregate.
 3. **Cross-service consistency is eventual.** Compensations, not rollbacks.
@@ -144,6 +142,7 @@ comp -> pay
 ```
 
 Rules:
+
 - Composer is **read-only**, no business logic.
 - Parallelize the calls (CompletableFuture / reactive).
 - Apply per-call timeouts; degrade gracefully if one source is slow.
@@ -172,11 +171,13 @@ qryApi -> read
 ```
 
 When CQRS:
+
 - Read and write patterns diverge wildly (e.g., many small writes, complex multi-entity reads).
 - Read scaling differs from write scaling.
 - You need multiple read models for different clients.
 
 Costs:
+
 - Eventual consistency (projection lag).
 - Dual schema evolution.
 - More moving parts.
@@ -204,6 +205,7 @@ proj -> state
 ```
 
 Rules:
+
 - **Partition by aggregate ID** for per-aggregate ordering.
 - **Optimistic concurrency** via expected version.
 - **Snapshots** for aggregates with many events.
@@ -211,11 +213,13 @@ Rules:
 - **Compaction is wrong here** (use retention, or snapshot into a compacted topic).
 
 When event sourcing:
+
 - Audit trail is a first-class requirement.
 - Temporal queries ("what did this look like last Tuesday?") are needed.
 - Multiple projections of the same events are needed.
 
 Costs:
+
 - Schema evolution is hard.
 - Replay time grows.
 - Debugging is different (replay, not inspect row).
@@ -240,6 +244,7 @@ relay -> kafka
 ```
 
 Steps:
+
 1. Business row + outbox row in one DB transaction.
 2. Relay polls outbox (or Debezium streams it) and publishes to Kafka.
 3. Relay marks row published (or Debezium just streams).
@@ -271,6 +276,7 @@ Read the DB's WAL/binlog and publish changes to Kafka.
 | Cache invalidation | Event-driven |
 
 Rules:
+
 - CDC is **at-least-once**; consumers must be idempotent.
 - **Schema evolution** matters — the DB schema becomes an implicit contract.
 - **Snapshot phase** matters on first start (can be huge).

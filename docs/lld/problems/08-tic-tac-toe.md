@@ -421,6 +421,7 @@ Board -- Symbol
 ### 5.1 Strategy Pattern
 
 **Two strategies:**
+
 - `PlayerStrategy` — Human (waits for external move), Random AI, Minimax
 - `WinChecker` — Line-based checker; could be swapped for "k-in-a-row with obstacles" etc.
 
@@ -429,6 +430,7 @@ Board -- Symbol
 ### 5.2 Observer Pattern
 
 **`GameObserver`** receives:
+
 - `onMove(Move)` — after each move
 - `onWin(Symbol)` — when a player wins
 - `onDraw()` — when board fills
@@ -439,6 +441,7 @@ Board -- Symbol
 ### 5.3 State Pattern (lightweight)
 
 **`GameStatus`** transitions:
+
 - `NOT_STARTED → IN_PROGRESS` (start)
 - `IN_PROGRESS → X_WINS | O_WINS | DRAW` (move)
 
@@ -1312,6 +1315,7 @@ public final class FourCornersWinChecker implements WinChecker {
 ### Add Network Play
 
 Introduce a `GameServer` that:
+
 1. Hosts a `Game`
 2. Accepts WebSocket connections
 3. On `move` message, calls `game.move(cell)`
@@ -1366,6 +1370,7 @@ No existing behavior modified.
 ### Interface Segregation Principle
 
 Small interfaces:
+
 - `PlayerStrategy` — 1 method
 - `WinChecker` — 1 method
 - `MoveValidator` — 1 method
@@ -1374,6 +1379,7 @@ Small interfaces:
 ### Dependency Inversion Principle
 
 `Game` depends on abstractions:
+
 - `MoveValidator`
 - `WinChecker`
 - `GameObserver`
@@ -1412,6 +1418,7 @@ All injected via constructor.
 ### Q2: How would you scale AI for Gomoku?
 
 **Answer:** Minimax over 225 cells is infeasible. Use:
+
 - **Heuristic eval** — score positions based on threat patterns (open three, four, etc.)
 - **Limited depth** — search 2-4 plies with alpha-beta
 - **Move ordering** — try promising moves first
@@ -1503,6 +1510,7 @@ Each `Game` is stored in a `Map<String, Game>` on the server; locking is inside 
 - **Ludo** — turn-based, dice, multiple tokens
 
 **Shared skeleton:**
+
 1. **Board** — grid + state
 2. **Player** — symbol / token with a strategy
 3. **Turn loop** — current player, next player

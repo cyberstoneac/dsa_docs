@@ -37,6 +37,7 @@ throwable: Throwable {
 ```
 
 **Rule of thumb:**
+
 - **Checked** — external failures the caller can recover from (I/O, DB, network)
 - **Unchecked** — programming bugs (null deref, bad index, illegal argument)
 - **Error** — JVM is broken; don't catch, let it propagate

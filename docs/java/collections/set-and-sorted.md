@@ -220,6 +220,7 @@ EnumSet<Day> complement = EnumSet.complementOf(weekdays);   // {SAT, SUN}
 ```
 
 **Characteristics:**
+
 - **Ordered by enum ordinal** — always
 - **Extremely fast** — bit ops, no hashing
 - **Memory efficient** — 1 bit per element

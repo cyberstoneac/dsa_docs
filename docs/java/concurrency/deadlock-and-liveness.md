@@ -324,6 +324,7 @@ Random delays break the symmetry.
 A thread never gets CPU or lock access because other threads dominate.
 
 Causes:
+
 - **Priority inversion** — low-priority thread holds a lock high-priority wants
 - **Unfair locks** — same thread always wins the lock race
 - **Continuous higher-priority work** — infinite producers, starved consumers
@@ -367,6 +368,7 @@ synchronized (lock) {
 ```
 
 The `while` loop:
+
 1. Rechecks the condition after waking
 2. Handles spurious wakeups
 3. Handles the case where the notifier reset the condition

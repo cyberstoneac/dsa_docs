@@ -18,8 +18,6 @@ metrics -> logs
 logs -> traces
 ```
 
-
-
 - **Metrics** tell you *what* is happening (latency up, error rate up).
 - **Logs** tell you *what happened* in a specific instance.
 - **Traces** tell you *where* time went across services.
@@ -46,6 +44,7 @@ svcA -> kafka
 ```
 
 Implementation:
+
 - Gateway generates `X-Request-ID` if not present.
 - Every service propagates it in outgoing calls (HTTP headers, Kafka headers).
 - Every log line includes it via MDC.
@@ -283,6 +282,7 @@ management:
 ```
 
 **Key dashboards:**
+
 - RED: Rate, Errors, Duration per endpoint.
 - USE: Utilization, Saturation, Errors per resource.
 - JVM: heap, GC pauses, thread count, class loading.

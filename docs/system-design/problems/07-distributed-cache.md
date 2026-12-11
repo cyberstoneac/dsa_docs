@@ -13,6 +13,7 @@ Client -> Cache lookup "user:12345" -> HIT (0.5 ms)
 **Real-world systems:** Redis, Memcached, Hazelcast, Aerospike, Couchbase, Dragonfly.
 
 **Why it matters:**
+
 - Database can handle ~10K QPS per node; cache handles 100K+ QPS
 - Latency drops from 10-50 ms (DB) to 0.5-2 ms (cache)
 - 80/20 rule: 20% of data serves 80% of requests
@@ -254,14 +255,27 @@ Many clients already speak RESP. Supporting it accelerates adoption.
 ### Memory Layout
 
 ```d2
-direction: down
 
-mem: "Cache Node Memory" {shape: rectangle}
-ht: "Hash table (key -> entry pointer)" {shape: cylinder}
-pool: "Entry pool" {shape: folder}
-e1: "Entry: key, value, TTL, LRU, metadata" {shape: rectangle}
-e2: "Entry: key, value, TTL, LRU, metadata" {shape: rectangle}
-e3: "Entry: key, value, TTL, LRU, metadata" {shape: rectangle}
+direction: right
+
+mem: "Cache Node Memory" {
+  shape: rectangle
+}
+ht: "Hash table (key -> entry pointer)" {
+  shape: cylinder
+}
+pool: "Entry pool" {
+  shape: package
+}
+e1: "Entry: key, value, TTL, LRU, metadata" {
+  shape: rectangle
+}
+e2: "Entry: key, value, TTL, LRU, metadata" {
+  shape: rectangle
+}
+e3: "Entry: key, value, TTL, LRU, metadata" {
+  shape: rectangle
+}
 
 mem -> ht
 ht -> pool
@@ -271,6 +285,7 @@ pool -> e3
 ```
 
 **Key design points:**
+
 - Global hash table maps key -> entry
 - Entries stored in memory pool (contiguous, cache-friendly)
 - LRU metadata tracked via intrusive linked list
@@ -314,13 +329,16 @@ d -> t
 ```
 
 **On GET:**
+
 - Move accessed entry to head (O(1) with linked list + hash map)
 
 **On SET (full):**
+
 - Evict tail entry
 - Insert new entry at head
 
 **Pros:** Simple, effective for most workloads.
+
 **Cons:** Scan pollution (one-time scans evict hot data).
 
 ### LFU Deep Dive
@@ -328,6 +346,7 @@ d -> t
 Each entry tracks access frequency (counter). On eviction, remove the lowest frequency.
 
 **Pros:** Retains frequently accessed data.
+
 **Cons:** New entries with 0 frequency evict quickly; hard to adapt to changing patterns.
 
 **Optimization:** Decay frequency counters periodically (aging).
@@ -335,6 +354,7 @@ Each entry tracks access frequency (counter). On eviction, remove the lowest fre
 ### W-TinyLFU (Modern Best Practice)
 
 Combines LRU and LFU:
+
 - **Window LRU**: Small LRU for recent entries (handles bursts)
 - **Segmented LRU**: Main cache split into probation + protected segments
 - **TinyLFU filter**: Count-Min Sketch tracks frequencies; admission filter compares window vs main
@@ -384,6 +404,7 @@ ring -> note
 ```
 
 **Adding a node D at position 300:**
+
 - Only keys in range (100, 300] move from B to D
 - All other keys stay put
 - Only 1/N of keys remapped
@@ -404,6 +425,7 @@ ring -> note
 ```
 
 **Benefits:**
+
 - Even distribution (load spread across ring)
 - Weighted nodes (more vnodes = more traffic)
 - Graceful scaling (add/remove only affects nearby keys)
@@ -421,6 +443,7 @@ Key at 250 -> Primary: Node B (500)
 **Replication factor 3** = survives 2 node failures.
 
 **Write path:** Write to primary, replicate async to secondaries.
+
 **Read path:** Read from primary; on failure, read from replica.
 
 ---
@@ -444,6 +467,7 @@ app -> c: SET user:123 (with TTL)
 ```
 
 **Pros:** Simple, only caches what's requested.
+
 **Cons:** First request is slow; app manages cache.
 
 ### 8.2 Read-Through
@@ -455,6 +479,7 @@ Cache stores result, returns to app
 ```
 
 **Pros:** App code simpler.
+
 **Cons:** Cache needs DB integration.
 
 ### 8.3 Write-Through
@@ -464,6 +489,7 @@ App -> Cache + DB (write both)
 ```
 
 **Pros:** Strong consistency.
+
 **Cons:** Writes are slower (wait for both).
 
 ### 8.4 Write-Back (Write-Behind)
@@ -473,6 +499,7 @@ App -> Cache (async write to DB)
 ```
 
 **Pros:** Fast writes.
+
 **Cons:** Data loss risk on cache crash.
 
 ### 8.5 Write-Around
@@ -482,6 +509,7 @@ App -> DB (bypass cache)
 ```
 
 **Pros:** No cache pollution from writes.
+
 **Cons:** Reads after writes miss cache.
 
 ### 8.6 Refresh-Ahead
@@ -491,6 +519,7 @@ Cache predicts hot keys and refreshes them before expiry
 ```
 
 **Pros:** No miss latency for predicted keys.
+
 **Cons:** Wasted work if prediction is wrong.
 
 ### Pattern Comparison
@@ -589,6 +618,7 @@ Hot keys never expire; explicit invalidation on write
 **Problem:** One key gets 90% of traffic; its node is overwhelmed.
 
 **Solutions:**
+
 - **Local cache** on each app server (L1 + L2 pattern)
 - **Key sharding**: `hotkey:1`, `hotkey:2`, ..., distribute across nodes
 - **Read replicas**: Multiple replicas for hot keys
@@ -599,6 +629,7 @@ Hot keys never expire; explicit invalidation on write
 **Problem:** After cache restart, all requests miss; DB gets slammed.
 
 **Solutions:**
+
 - **Warm cache** on startup: preload hot keys from DB
 - **Gradual rollout**: Ramp up traffic to new cache
 - **Persistence**: Reload from RDB/AOF snapshot
@@ -761,10 +792,12 @@ ar <-> us: async replication
 ### Cache Node Down
 
 **Impact:**
+
 - Keys on that node miss until replicas promote
 - DB sees increased load (backup)
 
 **Mitigation:**
+
 - Replica promotion (Redis Cluster, Sentinel)
 - Circuit breaker on cache client
 - Rate limit fallback DB reads
@@ -776,6 +809,7 @@ ar <-> us: async replication
 **Impact:** Two nodes think they're primary for the same slots.
 
 **Mitigation:**
+
 - Majority quorum for elections
 - Gossip protocol for health
 - Split-brain heals when partition resolves (data from minority discarded)
@@ -785,6 +819,7 @@ ar <-> us: async replication
 **Impact:** DB overload after cache miss storm.
 
 **Mitigation:**
+
 - Mutex on miss
 - Probabilistic early refresh
 - DB connection pool limits
@@ -794,6 +829,7 @@ ar <-> us: async replication
 **Impact:** Single node saturated.
 
 **Mitigation:**
+
 - Local L1 cache (in-process)
 - Key sharding
 - Read replicas for hot keys
@@ -803,6 +839,7 @@ ar <-> us: async replication
 **Impact:** Client can't reach some nodes.
 
 **Mitigation:**
+
 - Client retries to next replica
 - Timeout budget on each call
 - Fallback to DB after N failures
@@ -812,6 +849,7 @@ ar <-> us: async replication
 **Impact:** Cache empty after restart; DB overwhelmed.
 
 **Mitigation:**
+
 - Warm cache on startup
 - Gradual traffic ramp
 - Persistence (AOF) to reload quickly

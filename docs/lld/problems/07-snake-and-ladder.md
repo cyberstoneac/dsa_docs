@@ -428,6 +428,7 @@ Board -- Ladder
 ### 5.1 Strategy Pattern
 
 **Three strategies:**
+
 - `Dice` — standard, seeded, biased, multi
 - `WinCondition` — exact, reach-or-pass, best-of-N
 - `TurnResolver` — standard resolver, custom resolver
@@ -437,6 +438,7 @@ Board -- Ladder
 ### 5.2 Observer Pattern
 
 **`GameObserver`** receives:
+
 - `onTurn(Turn)` — after each turn
 - `onWin(Player)` — when a player wins
 - `onGameStateChange(GameStatus)` — on start, finish, abandon
@@ -446,6 +448,7 @@ Board -- Ladder
 ### 5.3 State Pattern (lightweight)
 
 **`GameStatus`** transitions:
+
 - `NOT_STARTED → IN_PROGRESS` (start)
 - `IN_PROGRESS → FINISHED` (win)
 - `IN_PROGRESS → ABANDONED` (stop)
@@ -1360,6 +1363,7 @@ No existing behavior modified.
 ### Interface Segregation Principle
 
 Small interfaces:
+
 - `Dice` — 1 method
 - `WinCondition` — 1 method
 - `TurnResolver` — 1 method
@@ -1368,6 +1372,7 @@ Small interfaces:
 ### Dependency Inversion Principle
 
 `Game` depends on abstractions:
+
 - `Dice`
 - `WinCondition`
 - `TurnResolver`
@@ -1464,6 +1469,7 @@ All injected via constructor.
 - **Poker** — turn-based, betting rounds, hand evaluation
 
 **Shared skeleton:**
+
 1. **Board / state** — the game world
 2. **Player** — token with position
 3. **Turn loop** — current player, next player

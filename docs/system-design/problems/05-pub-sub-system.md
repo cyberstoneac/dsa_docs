@@ -14,6 +14,7 @@ Each subscriber receives EVERY message on topics they subscribe to.
 ```
 
 **Real-world uses:**
+
 - Event-driven microservices
 - Real-time analytics (events -> multiple consumers)
 - Notification fan-out (one event -> email + push + SMS)
@@ -194,6 +195,7 @@ topics -> cold: archive old messages
 | Retention | Until consumed | Time/size based |
 
 **Why log wins for pub/sub:**
+
 - Multiple subscribers can read the same log independently
 - Replay for debugging/reprocessing
 - Ordering guaranteed per partition
@@ -335,6 +337,7 @@ p0 -> note
 ```
 
 **Partition**:
+
 - Ordered, append-only log
 - Each partition is a directory of segment files
 - Segments are ~1 GB each
@@ -386,6 +389,7 @@ Value: {
 ```
 
 **Storage options:**
+
 - Kafka: internal `__consumer_offsets` topic
 - etcd: for small numbers of consumer groups
 - Redis: for high-throughput offset commits
@@ -464,7 +468,7 @@ The `processedSet` must be durable (DB table with unique constraint on message_i
 ### 7.1 Fan-Out to Multiple Consumer Groups
 
 ```d2
-direction: down
+direction: right
 
 t: "Topic: orders (Partitions 0-9)" {shape: queue}
 e: "Email Service (group: email)" {shape: rectangle}
@@ -481,7 +485,7 @@ Each consumer **group** maintains its own offset. All groups receive all message
 ### 7.2 Load Balancing Within a Group
 
 ```d2
-direction: down
+direction: right
 
 t: "Topic: orders (Partitions 0-9)" {shape: queue}
 w1: "Email Worker 1" {shape: rectangle}
@@ -512,7 +516,7 @@ Within a group, partitions are split across workers. Adding a worker rebalances 
 ### 7.4 Competing Consumers
 
 ```d2
-direction: down
+direction: right
 
 q: Queue {shape: queue}
 w1: "Worker 1" {shape: rectangle}
@@ -531,6 +535,7 @@ Contrast with pub/sub: pub/sub delivers to all; competing consumers deliver to o
 ### 7.5 Hybrid: Consumer Groups + Competing Consumers
 
 Kafka combines both:
+
 - **Consumer groups** = pub/sub (each group gets all messages)
 - **Multiple consumers in a group** = competing consumers (partitions split)
 
@@ -552,6 +557,7 @@ Partition 1: msg4, msg5        (ordered, but no relation to P0)
 ### Global Ordering (Expensive)
 
 To guarantee global order:
+
 - Use **one partition** per topic (no parallelism)
 - Or use **sequence numbers** at the consumer side
 - Or use a **single broker** (not scalable)
@@ -574,6 +580,7 @@ Result: All events for `user-12345` are in order, even though `user-67890` event
 ### Out-of-Order Handling
 
 If order is violated (e.g., cross-partition), use:
+
 - **Event time** vs **processing time** semantics
 - **Watermarks** for late events
 - **Event-time windowing** in stream processors (Flink, Kafka Streams)
@@ -629,7 +636,7 @@ Every key has exactly one (latest) value. Historical versions are removed.
 ### Leader-Follower Replication
 
 ```d2
-direction: down
+direction: right
 
 l: "Partition Leader (Broker 1)" {shape: cylinder}
 f1: "Follower (Broker 2)" {shape: cylinder}
@@ -644,6 +651,7 @@ c -> l: read
 ```
 
 **How it works:**
+
 - One broker is leader per partition
 - Producers write to leader
 - Followers replicate (async or sync)
@@ -734,6 +742,7 @@ Cost: network + disk I/O during move
 **Problem:** One topic gets 80% of traffic.
 
 **Solutions:**
+
 - More partitions on the hot topic
 - Dedicated brokers for hot topics
 - Producer-side sharding (spread across topics by key)
@@ -744,6 +753,7 @@ Cost: network + disk I/O during move
 **Problem:** Consumers can't keep up with producers.
 
 **Solutions:**
+
 - Add more consumers (up to partition count)
 - Increase partition count (requires re-partitioning)
 - Batch processing
@@ -754,7 +764,7 @@ Cost: network + disk I/O during move
 ### Multi-Region Replication
 
 ```d2
-direction: down
+direction: right
 
 us: "US Cluster" {shape: cloud}
 eu: "EU Cluster" {shape: cloud}
@@ -768,6 +778,7 @@ apac <-> us: replicate
 **Tools:** Kafka MirrorMaker 2, Confluent Replicator, cluster linking.
 
 **Use cases:**
+
 - Disaster recovery
 - Regional proximity (reduce latency)
 - Data residency compliance (GDPR)
@@ -814,6 +825,7 @@ apac <-> us: replicate
 **Impact:** Partition leaders on that broker become unavailable.
 
 **Recovery:**
+
 - Controller detects failure (~10s heartbeat)
 - New leader elected from ISR
 - Producers/consumers reconnect
@@ -826,6 +838,7 @@ apac <-> us: replicate
 **Impact:** Partitions assigned to it stop being consumed.
 
 **Recovery:**
+
 - Group coordinator detects missing heartbeat (~10s)
 - Rebalance: partitions reassigned to surviving consumers
 - Processing resumes from last committed offset
@@ -836,6 +849,7 @@ apac <-> us: replicate
 **Impact:** Brokers isolated from each other or from producers/consumers.
 
 **Recovery:**
+
 - Minority partition brokers become unavailable
 - Majority partition continues
 - When partition heals: brokers resync (may take minutes)
@@ -847,6 +861,7 @@ apac <-> us: replicate
 **Impact:** No new topics, no partition reassignment.
 
 **Mitigation:**
+
 - Existing topics continue working (metadata cached)
 - etcd or KRaft with 3-5 nodes
 - Alert immediately
@@ -856,6 +871,7 @@ apac <-> us: replicate
 **Impact:** Consumer lag grows; retention may expire before consumption.
 
 **Mitigation:**
+
 - Monitor consumer lag (alerts)
 - Add more consumers or partitions
 - Increase retention temporarily
@@ -866,6 +882,7 @@ apac <-> us: replicate
 **Impact:** All consumers reconnect at once, controller overwhelmed.
 
 **Mitigation:**
+
 - Cooperative rebalancing (incremental)
 - Static membership (skip rebalance on restart)
 - Backoff with jitter on reconnect

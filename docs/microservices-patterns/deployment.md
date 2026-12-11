@@ -6,25 +6,25 @@
 
 Deployment is a risk management problem. Every strategy is a trade-off between **speed**, **blast radius**, and **cost**.
 
-```d2
-direction: right
+```mermaid
+graph LR
+    S["Deployment Strategies"]
+    rolling["Rolling Update<br/>(default)"]
+    bg["Blue-Green<br/>(two full envs)"]
+    canary["Canary<br/>(partial rollout)"]
+    shadow["Shadow<br/>(mirror traffic)"]
+    flags["Feature Flags<br/>(runtime toggle)"]
+    serverless["Serverless<br/>(event-driven)"]
 
-strategies: Deployment Strategies
-rolling: "Rolling Update\\n(default)"
-bg: "Blue-Green\\n(two full envs)"
-canary: "Canary\\n(partial rollout)"
-shadow: "Shadow\\n(mirror traffic)"
-flags: "Feature Flags\\n(runtime toggle)"
-serverless: "Serverless\\n(event-driven)"
-
-rolling -> bg
-bg -> canary
-canary -> shadow
-shadow -> flags
-flags -> serverless
+    rolling --> bg
+    bg --> canary
+    canary --> shadow
+    shadow --> flags
+    flags --> serverless
 ```
 
 Two orthogonal axes:
+
 - **When does new code get traffic?** (rolling, blue-green, canary)
 - **When does new behavior turn on?** (feature flags)
 
@@ -51,6 +51,7 @@ Pros: no extra capacity, simple.
 Cons: mixed versions during rollout, hard to roll back fast, no traffic control.
 
 Requirements:
+
 - **Backward/forward compatible** between versions (API, DB schema, message format).
 - **Graceful shutdown** — finish in-flight requests.
 - **Readiness probes** so traffic only goes to ready pods.
@@ -85,6 +86,7 @@ Pros: instant rollback (flip the router), full environment test before cutover.
 Cons: double the infrastructure, DB schema must be compatible with both.
 
 Cutover steps:
+
 1. Deploy green.
 2. Run smoke tests against green.
 3. Flip router to green.
@@ -112,6 +114,7 @@ Pros: real traffic, small blast radius, gradual confidence.
 Cons: needs traffic splitting, metrics per version, longer rollout.
 
 Steps:
+
 1. Deploy canary (10%).
 2. Compare metrics: error rate, latency, business KPIs.
 3. Increase to 25%, 50%, 100% if healthy.
@@ -125,18 +128,17 @@ Tools: Istio VirtualService weights, Argo Rollouts, Flagger, Spring Cloud Gatewa
 
 Mirror production traffic to the new version; the new version's responses are **discarded**.
 
-```d2
-direction: right
+```mermaid
+graph LR
+    real(["Real User"])
+    prod["Production (v1)"]
+    shadow["Shadow (v2)"]
+    discard(["Responses discarded"])
 
-prod: "Production (v1)"
-shadow: "Shadow (v2)"
-real: Real User
-discard: Responses discarded
-
-real -> prod
-prod -> shadow
-shadow -> discard
-```
+    real --> prod
+    prod --> shadow
+    shadow --> discard
+``` 
 
 Pros: real traffic, no user impact, test performance at scale.
 Cons: **side effects** — the shadow must not write to shared DBs, send emails, or charge cards. Requires careful isolation.
@@ -169,6 +171,7 @@ if (featureFlags.isEnabled("new-checkout-flow", user)) {
 ```
 
 Types:
+
 - **Release flags** — short-lived, hide incomplete features.
 - **Experiment flags** — A/B tests, temporary.
 - **Ops flags** — kill switches, circuit breakers.
@@ -186,11 +189,13 @@ Spring angle: `@ConditionalOnProperty` for static, Togglz/Unleash/LaunchDarkly f
 ## Serverless
 
 Event-driven, scale-to-zero, pay-per-invocation. Good fit for:
+
 - Bursty, unpredictable traffic.
 - Glue code (webhooks, scheduled jobs).
 - Rarely used endpoints.
 
 Bad fit for:
+
 - Long-running, stateful workloads.
 - Latency-sensitive, always-on APIs (cold starts).
 - Heavy JVM apps without snapshots/CRaC.

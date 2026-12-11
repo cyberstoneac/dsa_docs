@@ -47,7 +47,9 @@ app -> resource: "5. authorize\n+ act"
 | Session cookies | High | N/A | Low | Stateful; server-side state |
 
 **Rule of thumb for consumer web:** OIDC + password + WebAuthn MFA.
+
 **Rule of thumb for enterprise:** SAML or OIDC via the corporate IdP.
+
 **Rule of thumb for machine-to-machine:** mTLS or OAuth 2.0 client credentials.
 
 ## Password Storage

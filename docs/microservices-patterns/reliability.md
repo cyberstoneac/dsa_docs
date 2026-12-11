@@ -63,6 +63,7 @@ Order matters: **timeout outermost, fallback innermost.** Retry inside timeout s
 The single most important reliability pattern. **No timeout = infinite wait = thread pool exhaustion = cascading failure.**
 
 Rules:
+
 - Every remote call has a timeout.
 - Timeout < caller's timeout. Otherwise the caller waits forever.
 - Set at the HTTP client, not at the business layer.
@@ -91,11 +92,13 @@ WebClient webClient() {
 ## Retry with Backoff
 
 Retry transient failures. Do not retry:
+
 - 4xx (except 429)
 - Non-idempotent operations (unless idempotency key present)
 - Timeouts on non-idempotent writes
 
 Do retry:
+
 - 5xx
 - Connection refused/reset
 - 429 (with `Retry-After`)
@@ -139,8 +142,6 @@ open -> half
 half -> closed
 half -> open
 ```
-
-
 
 - **Closed:** normal operation. Counts failures.
 - **Open:** threshold exceeded. Calls fail immediately (no network call).
@@ -200,6 +201,7 @@ Protect yourself or a downstream from too much traffic.
 | Per-endpoint | Protect expensive operations |
 
 Algorithms:
+
 - **Token bucket** — smooth bursts, configurable rate.
 - **Leaky bucket** — constant output rate.
 - **Fixed window** — simple, bursty at boundaries.
@@ -242,6 +244,7 @@ Supplier<Recommendations> withFallback = Decorators.ofSupplier(() -> recClient.g
 Every retryable operation must be idempotent. Otherwise retries create duplicates.
 
 Patterns:
+
 - **Idempotency key** in the request (client-generated UUID). Server stores processed keys.
 - **Natural key** — business-unique (order ID, email + date).
 - **Conditional writes** — `INSERT ... ON CONFLICT DO NOTHING`.
@@ -268,6 +271,7 @@ CREATE TABLE idempotency_keys (
 Failed messages after retries go to a DLQ for inspection and replay. Detailed in [`kafka/patterns.md`](../kafka/patterns.md).
 
 Rules:
+
 - DLQ must be **monitored** (depth alert).
 - DLQ must have **replay tooling**.
 - DLQ must be **bounded** in size.
